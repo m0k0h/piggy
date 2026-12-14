@@ -132,7 +132,20 @@ describe('pot', () => {
         payments: byId([payment('pay1', 'p1', 1)]),
       }),
     )
-    expect(result).toEqual({ errors: 2, owed: 2, paid: 1, pending: 1 })
+    expect(result).toEqual({ errors: 2, owed: 2, paid: 1, pending: 1, credit: 0 })
+  })
+
+  it('no resta lo pagado de más por una jugadora de la deuda de las demás', () => {
+    // Ángela pagó 3 € y lleva 1 fallo: le quedan 2 € a favor. Marta debe 2 €.
+    const s = state({
+      players: byId([player('p1', 'Ángela'), player('p2', 'Marta')]),
+      serves: byId([serve('s1', 'p1', 'error'), serve('s2', 'p2', 'error'), serve('s3', 'p2', 'error')]),
+      payments: byId([payment('pay1', 'p1', 3)]),
+    })
+    const result = pot(s)
+    expect(result).toMatchObject({ pending: 2, credit: 2 })
+    const listed = balances(s).filter((r) => r.pending > 0)
+    expect(listed.reduce((sum, r) => sum + r.pending, 0)).toBe(result.pending)
   })
 })
 

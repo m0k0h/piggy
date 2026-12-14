@@ -183,7 +183,15 @@ export function balances(s: AppState): Balance[] {
 export interface Pot {
   owed: number
   paid: number
+  /**
+   * Lo que falta por poner en la hucha: la suma de lo que debe cada una.
+   * Quien ha pagado de más no descuenta la deuda de las demás (su saldo a
+   * favor solo le cubre sus propios fallos), así que esta cifra cuadra
+   * siempre con la lista de «Pendiente de pagar».
+   */
   pending: number
+  /** Lo pagado por adelantado que todavía no se ha gastado en fallos. */
+  credit: number
   errors: number
 }
 
@@ -192,7 +200,10 @@ export function pot(s: AppState): Pot {
   const errors = tally(allServes(s)).errors
   const owed = errors * fineAmount(s)
   const paid = allPayments(s).reduce((sum, payment) => sum + payment.amount, 0)
-  return { owed, paid, pending: owed - paid, errors }
+  const rows = balances(s)
+  const pending = rows.reduce((sum, row) => sum + Math.max(row.pending, 0), 0)
+  const credit = rows.reduce((sum, row) => sum + Math.max(-row.pending, 0), 0)
+  return { owed, paid, pending, credit, errors }
 }
 
 /** Número de set más alto registrado en el partido (mínimo 1). */
